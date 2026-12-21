@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>ZapLib.Oracle</PackageId>
+    <AssemblyName>ZapLib.Oracle</AssemblyName>
+    <RootNamespace>ZapLib</RootNamespace>
+    <Description>Oracle database access module for ZapLib v3 (.NET 8), powered by Oracle.ManagedDataAccess.Core (fully managed, no Oracle Client required). Supports automatic @param to :param conversion, QuickQuery, QuickDynamicQuery, QuickExecute, Transactions, and full async/await + IDisposable support.</Description>
+    <PackageTags>ZapLib;Oracle;OracleSQL;ManagedDataAccess;Database;NET8</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZapLib\ZapLib.csproj" />
+  </ItemGroup>
+
+</Project>

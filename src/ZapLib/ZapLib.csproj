@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>ZapLib</PackageId>
+    <AssemblyName>ZapLib</AssemblyName>
+    <RootNamespace>ZapLib</RootNamespace>
+    <Description>Inspired by jQuery and Node.js, ZapLib v3 is a lightweight, modular .NET 8 core library providing HTTP Fetch, Config (IConfiguration), Crypto (AES-CBC + HMAC-SHA256), MyLog, LogExecTime, JsonReader, JXPath, RegExp, ZipHelper, Cast, Mirror, and DynamicObject.</Description>
+    <PackageTags>ZapLib;HTTP;Fetch;Config;Crypto;AES;Logging;JSON;Regex;Zip;Reflection;NET8</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+
+</Project>

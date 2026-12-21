@@ -27,6 +27,8 @@ _notes
 *.csproj.vspscc
 *.exe
 *.nupkg
+*.snupkg
+artifacts/
 **/.claude/
 
 # Local blog drafts
