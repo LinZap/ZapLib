@@ -13,6 +13,7 @@ namespace ZapLib
     {
         private static readonly object WriteLock = new object();
         private static readonly object ForceLogLock = new object();
+        private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
         /// <summary>
         /// 日誌存放路徑
@@ -87,10 +88,16 @@ namespace ZapLib
             string name = Name ?? (DateTime.Now.ToString("yyyyMMdd") + ".txt");
             if (string.IsNullOrWhiteSpace(name)) return null;
 
+            string normalizedName = name.Replace('\\', '/');
+            if (normalizedName.Contains("..", StringComparison.Ordinal) || System.IO.Path.IsPathRooted(name))
+            {
+                return null;
+            }
+
             string baseFullPath = System.IO.Path.GetFullPath(logfile)
                 .TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)
                 + System.IO.Path.DirectorySeparatorChar;
-            string combinedFullPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(logfile, name));
+            string combinedFullPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(logfile, normalizedName));
 
             StringComparison comparison = OperatingSystem.IsWindows()
                 ? StringComparison.OrdinalIgnoreCase
@@ -110,7 +117,7 @@ namespace ZapLib
             {
                 lock (WriteLock)
                 {
-                    File.AppendAllText(path, content, Encoding.UTF8);
+                    File.AppendAllText(path, content, Utf8NoBom);
                     LastWritePath = path;
                 }
             }
@@ -142,7 +149,7 @@ namespace ZapLib
 
                 lock (ForceLogLock)
                 {
-                    File.AppendAllText(forcePath, forceContent, Encoding.UTF8);
+                    File.AppendAllText(forcePath, forceContent, Utf8NoBom);
                     LastWritePath = forcePath;
                 }
             }

@@ -96,8 +96,8 @@ namespace ZapLib.Tests
         public void ReadCalculatesExactCeilingMaxPageAndReadsPagesFromEnd()
         {
             string filePath = Path.Combine(_tempDir, "paged.log");
-            // 25 bytes, PageSize = 10 => MaxPage should be Ceiling(25/10.0) = 3
-            File.WriteAllText(filePath, "0123456789abcdefghij12345", Encoding.UTF8);
+            // 25 bytes (UTF-8 without BOM), PageSize = 10 => MaxPage should be Ceiling(25/10.0) = 3
+            File.WriteAllText(filePath, "0123456789abcdefghij12345", new UTF8Encoding(false));
 
             MyLog log = new MyLog("paged.log") { Path = _tempDir, PageSize = 10 };
 

@@ -47,11 +47,14 @@ namespace ZapLib.Tests
 
             try
             {
-                MyLog traversal = new MyLog("..\\escaped.txt") { Path = childDir };
-                traversal.Write("should not escape");
+                foreach (string badName in new[] { "..\\escaped.txt", "../escaped.txt" })
+                {
+                    MyLog traversal = new MyLog(badName) { Path = childDir };
+                    traversal.Write("should not escape");
 
-                Assert.IsNull(traversal.LastWritePath);
-                Assert.IsFalse(File.Exists(Path.Combine(baseDir, "escaped.txt")));
+                    Assert.IsNull(traversal.LastWritePath);
+                    Assert.IsFalse(File.Exists(Path.Combine(baseDir, "escaped.txt")));
+                }
             }
             finally
             {
