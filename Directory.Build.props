@@ -12,7 +12,8 @@
     <NuGetAuditLevel>low</NuGetAuditLevel>
     <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
 
-    <Version>3.0.0</Version>
+    <Version>3.0.0-beta1</Version>
+    <PackageReleaseNotes>ZapLib v3.0.0-beta1 (.NET 8.0 modular preview): split into 5 packages (ZapLib, ZapLib.SqlServer, ZapLib.Oracle, ZapLib.Mail, ZapLib.AspNetCore); Config migrated to Microsoft.Extensions.Configuration; full async/await and IDisposable/IAsyncDisposable support; removed legacy .NET Framework dependencies and [Obsolete] APIs; security hardening and zero-CVE dependencies. Full changelog: https://github.com/LinZap/ZapLib/blob/v3/CHANGELOG.md</PackageReleaseNotes>
     <Authors>Zap Lin</Authors>
     <Company>Zap Lin</Company>
     <Copyright>Copyright Zap Lin 2018-2026</Copyright>

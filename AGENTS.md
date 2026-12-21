@@ -4,7 +4,7 @@
 
 ## 專案概覽
 
-- **ZapLib v3** 是現代 **`.NET 8.0`** 跨平台 C# 工具函式庫（目前版本 `3.0.0`），採 SDK-style 多專案架構與 Central Package Management（`Directory.Packages.props`）。
+- **ZapLib v3** 是現代 **`.NET 8.0`** 跨平台 C# 工具函式庫（目前版本 `3.0.0-beta1`），採 SDK-style 多專案架構與 Central Package Management（`Directory.Packages.props`）。
 - 舊版 `.NET Framework 4.7.2`（`v2.6.0`）保留於 `master` 分支；`v3` 分支已放棄 `.NET Framework`，拆分為 5 個模組化 NuGet 套件：
   - `src/ZapLib`（NuGet: `ZapLib`）— Core：`Fetch`、`Config`、`Crypto`、`PlatformValidator`、`MyLog`、`LogExecTime`、`JsonReader`、`JXPath`、`RegExp`、`ZipHelper`、`Cast`、`Mirror`、`QueryString`、`DynamicObject`、`ClassMirror`、`DllLoader`
   - `src/ZapLib.SqlServer`（NuGet: `ZapLib.SqlServer`）— `SQL`、`ExpParam`、`ISQLParam`、`SQLTypeAttribute`、`ISQLTypeAttribute`、`OrderBy`（`Microsoft.Data.SqlClient`）
@@ -15,7 +15,7 @@
 
 ## 目錄地圖
 
-- `Directory.Build.props` / `src/Directory.Build.props` / `tests/Directory.Build.props`：統一 TFM (`net8.0`)、版本號 (`3.0.0`)、NuGet metadata、XML 文件與測試設定。
+- `Directory.Build.props` / `src/Directory.Build.props` / `tests/Directory.Build.props`：統一 TFM (`net8.0`)、版本號 (`3.0.0-beta1`)、NuGet metadata、NuGetAudit、XML 文件與測試設定。
 - `Directory.Packages.props`：中央套件版本管理（CPM）。
 - `nuget.config`：鎖定官方 `nuget.org`，確保公開環境可純淨還原。
 - `src/`：5 個可打包 NuGet 專案。

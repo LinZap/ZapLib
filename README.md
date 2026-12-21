@@ -27,17 +27,17 @@ ZapLib v3 將大型外部相依拆分為獨立套件，你可以按需安裝，�
 
 ## Installation
 
-**.NET CLI**
+**.NET CLI（v3.0.0-beta1 測試版）**
 
 ```bash
 # Core package
-dotnet add package ZapLib
+dotnet add package ZapLib --version 3.0.0-beta1
 
 # Optional modular extensions
-dotnet add package ZapLib.SqlServer
-dotnet add package ZapLib.Oracle
-dotnet add package ZapLib.Mail
-dotnet add package ZapLib.AspNetCore
+dotnet add package ZapLib.SqlServer --version 3.0.0-beta1
+dotnet add package ZapLib.Oracle --version 3.0.0-beta1
+dotnet add package ZapLib.Mail --version 3.0.0-beta1
+dotnet add package ZapLib.AspNetCore --version 3.0.0-beta1
 ```
 
 **Legacy .NET Framework 4.7.2**
