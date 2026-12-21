@@ -1,53 +1,52 @@
 # ZapLib
 
-> 受 jQuery 與 Node.js 啟發，**ZapLib** 是一個輕量的 C# 工具庫，協助開發者用最少的程式碼完成複雜任務 — 從 HTTP 請求、SQL Server / Oracle 查詢、SMTP 寄信、正規表達式到 .NET Web API 擴充，皆可一氣呵成。
+> 受 jQuery 與 Node.js 啟發，**ZapLib v3** 是一個輕量、模組化的 **.NET 8** 跨平台 C# 工具庫，協助開發者用最少的程式碼完成常見開發任務 — HTTP 請求、SQL Server / Oracle 查詢、SMTP 寄信、ASP.NET Core S2S 驗證、設定、日誌、JSON 與反射工具。
 
 [![NuGet](https://img.shields.io/nuget/v/ZapLib.svg)](https://www.nuget.org/packages/ZapLib/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/LinZap/ZapLib/blob/master/LICENSE.md)
 
-## Install
+## Install (v3 — .NET 8+)
 
-**Package Manager**
-
-```powershell
-PM> Install-Package ZapLib
-```
-
-**.NET CLI**
+ZapLib v3 拆分為 5 個模組化 NuGet 套件，依需求安裝：
 
 ```bash
-dotnet add package ZapLib
+dotnet add package ZapLib              # 核心（Fetch, Config, Crypto, MyLog, Cast, Mirror, JSON...）
+dotnet add package ZapLib.SqlServer    # SQL Server（Microsoft.Data.SqlClient）
+dotnet add package ZapLib.Oracle       # Oracle（Oracle.ManagedDataAccess.Core）
+dotnet add package ZapLib.Mail         # SMTP Mailer（MailKit）
+dotnet add package ZapLib.AspNetCore   # ASP.NET Core [ValidPlatform] 與 DI 整合
 ```
+
+> 若仍在 `.NET Framework 4.7.2`，請安裝 `ZapLib` `2.6.0`；從 v2 升級請見 **[Migration Guide: v2 → v3](articles/migration-v3.md)**。
 
 ## System Requirement
 
-| ZapLib 版本 | .NET Framework |
-|-----------|----------------|
-| ≥ `v2.1.0` | 4.7.2 |
-| ≥ `v1.23.0` | 4.7.2 |
-| ≥ `v1.12.0` | 4.5 |
-| ≤ `v1.10.0` | 4.0 |
+| ZapLib 版本 | 目標框架 |
+| --- | --- |
+| **`v3.x`** | **`.NET 8.0+`**（跨平台：Windows / Linux / macOS） |
+| `v2.1.0` – `v2.6.0` | `.NET Framework 4.7.2` |
+| `v1.23.0` | `.NET Framework 4.7.2`（legacy） |
 
-## Hello, ZapLib
+## Hello, ZapLib v3
 
-只要三行程式碼，呼叫一個 HTTP API 並取回 JSON：
+三行程式碼呼叫 HTTP API 並取回 JSON（同步與原生 `async/await` 皆支援）：
 
 ```csharp
 using ZapLib;
 
-Fetch f = new Fetch("https://httpbin.org/get");
-dynamic result = f.Get<dynamic>(new { name = "ZapLib" });
+using Fetch f = new Fetch("https://httpbin.org/get");
+dynamic result = await f.GetAsync<dynamic>(new { name = "ZapLib" });
 
 Console.WriteLine(result.args.name);   // ZapLib
 ```
 
-或者用 3 行查資料庫：
+或者用 3 行查 SQL Server（支援 `await using` 自動釋放連線）：
 
 ```csharp
 using ZapLib;
 
-SQL db = new SQL("DefaultConn");
-dynamic[] rows = db.QuickDynamicQuery("SELECT * FROM Book WHERE id = @id", new { id = 1 });
+await using SQL db = new SQL("DefaultConn");
+dynamic[] rows = await db.QuickDynamicQueryAsync("SELECT * FROM Book WHERE id = @id", new { id = 1 });
 
 Console.WriteLine(rows[0].name);
 ```
@@ -56,22 +55,8 @@ Console.WriteLine(rows[0].name);
 
 本文件分成兩大區塊：
 
-* **[Articles](articles/getting-started.md)** — 主題式教學，從安裝、設定到各模組的真實情境範例
-* **[API Reference](api/)** — 由 source code 自動產生的完整型別 / 方法 / 屬性字典
-
-如果你是第一次使用 ZapLib，建議從 [Getting Started](articles/getting-started.md) 開始。
-
-## .NET WebAPI 注意事項
-
-從 `v1.16.0` 起 ZapLib 內建 SignalR。若你的 WebAPI 專案**沒有**使用 SignalR，請在 `Web.config` 加入：
-
-```xml
-<appSettings>
-  <add key="owin:AutomaticAppStartup" value="false" />
-</appSettings>
-```
-
-否則啟動時會自動載入 OWIN，可能與既有設定衝突。
+* **[Articles](articles/getting-started.md)** — 主題式教學、**[v2 → v3 遷移指南](articles/migration-v3.md)**、設定與各模組真實情境範例
+* **[API Reference](api/)** — 由 5 個 v3 套件 XML doc comments 自動產生的完整型別 / 方法 / 屬性字典
 
 ## License
 

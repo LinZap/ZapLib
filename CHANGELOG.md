@@ -2,6 +2,69 @@
 
 改版紀錄
 
+## `3.0.0`
+
+🚀 **ZapLib v3 重大架構改版**：全面轉向現代 **`.NET 8.0`（跨平台）**，採模組化多套件拆分，清除歷代相依與棄用 API，並全面升級非同步支援、資源管理與多項實務 Bug 修復。
+
+### 💥 Breaking Changes
+
+1. **放棄 `.NET Framework`，目標框架改為 `net8.0`**（跨平台支援 Windows / Linux / macOS；`.NET Framework 4.7.2` 專案請續用 `v2.6.0`）。
+2. **模組化拆分為 5 個獨立 NuGet 套件**（延伸套件維持既有 `ZapLib` 命名空間，大幅降低程式碼修改成本）：
+   - `ZapLib`（Core）：`Fetch`、`Config`、`Crypto`、`PlatformValidator`、`MyLog`、`LogExecTime`、`JsonReader`、`JXPath`、`RegExp`、`ZipHelper`、`Cast`、`Mirror`、`QueryString`、`DynamicObject`、`ClassMirror`、`DllLoader`
+   - `ZapLib.SqlServer`：`SQL`、`ExpParam`、`ISQLParam`、`SQLTypeAttribute`、`ISQLTypeAttribute`、`OrderBy`（底層改用 `Microsoft.Data.SqlClient`）
+   - `ZapLib.Oracle`：`OracleSQL`（底層改用 `Oracle.ManagedDataAccess.Core`）
+   - `ZapLib.Mail`：`Mailer`（底層 `MailKit` 4.16）
+   - `ZapLib.AspNetCore`：`[ValidPlatform]`（`IAsyncAuthorizationFilter`）、`ValidPlatformEndpointFilter`、`ValidPlatformMiddleware`、`AddZapLib()` 等擴充方法
+3. **`Config` 改接 `Microsoft.Extensions.Configuration`**：
+   - 不再依賴 `System.Configuration.ConfigurationManager` / `App.config` / `Web.config`。
+   - 預設自動載入 `appsettings.json`、`appsettings.{ENV}.json` 與環境變數，支援 `Config.UseConfiguration(IConfiguration)`、`Config.UseInMemory(...)`、`Config.Reload()`、`Config.Get<T>(key, defaultValue)`。
+   - 支援 `Config.Get("Key")` 自動回退查詢 `ZapLib:Key` 區段。
+   - 移除寫回設定檔型 API（`SetOrAdd`、`Delete`、`SetOrAddConnectionString`、`DeleteConnectionString`、`Refresh`）。
+4. **移除所有既有 `[Obsolete]` 與過時依賴**：
+   - 移除 `SQL.Connet()`、`SQL.BuildconnString()`、`SQL.Exec<T>()`、`OracleSQL.Connet()`、`Fetch.SetRequestContnet()`、`ExtApiHelper.AddPaging()`。
+   - 移除 `ImplicitMailer` 與 `AIM` 相依（`Mailer` 在 Port 465 + SSL 時自動選用 `SecureSocketOptions.SslOnConnect`）。
+   - 移除綁定 .NET Framework Web API 2 / SignalR 2 的 `ExtApiHelper` 與 `ApiControllerSignalR<T>`（也徹底移除 SignalR / jQuery / OWIN 套件相依，不再需要 `owin:AutomaticAppStartup` 設定）。
+   - 移除 `MyLog.Event()`（Windows EventLog），讓核心套件 100% 跨平台且零 Windows 專屬相依。
+   - 修正 `ValidPlatformAttribute.IsVaild()` 拼字錯誤為 `IsValid()`，並將無 Web 相依的簽章邏輯抽出為核心的 `PlatformValidator`。
+5. **安全性強化 — 移除 `Const` 預設硬編碼金鑰**：
+   - `Const.Key` 與 `Const.GodKey` 預設皆改為 `null`（不再於原始碼硬編碼預設金鑰或上帝鑰匙）。
+   - 支援透過 `Config` 讀取 `ZapLib:PlatformKey` / `ZapLib:PlatformGodKey`（或於啟動時指派 `Const.Key` / 使用 DI `ValidPlatformOptions`）。
+
+### ✨ 新功能與現代化強化
+
+- **`SQL` & `OracleSQL`**：
+  - 實作 `IDisposable` 與 `IAsyncDisposable`，徹底釋放連線、命令與交易資源。
+  - 新增完整原生 `async/await` 方法（`ConnectAsync`、`QueryAsync`、`QuickQueryAsync<T>`、`QuickDynamicQueryAsync`、`QuickExecuteAsync`、`QuickExecAsync<T>`、`QuickBulkCopyAsync`、`fetchAsync<T>`、`dynamicFetchAsync`）。
+  - 新增 `QuickExecute` / `QuickExecuteAsync`（執行 `INSERT`/`UPDATE`/`DELETE` 並回傳受影響筆數，失敗回傳 `-1`）。
+  - 支援 `Dictionary<string, object>` / `IDictionary` 作為 SQL 查詢參數。
+  - `fetch<T>` 加入型別屬性反射快取與安全型別轉型（包含 Oracle `NUMBER` 轉 `int`/`long`/`enum`）。
+  - `OracleSQL` 補齊交易（`transaction: true`）支援。
+  - `SQL.BuildSQLDBReplaceRules()` 同時支援現代 `appsettings.json` 階層寫法（`SQLDBReplace:Enabled` + `Rules`）與扁平寫法；新增 `EnableReadOnlyFallback` 開關。
+- **`Fetch`**：
+  - 預設共用含 `PooledConnectionLifetime` 的 `SocketsHttpHandler`，消除高併發下的 Socket Exhaustion。
+  - 新增外部注入建構子 `Fetch(HttpClient client, string uri = null)`，無縫整合 `IHttpClientFactory`，且不汙染外部 `HttpClient` 的 `BaseAddress` 與 `DefaultRequestHeaders`。
+  - 新增完整原生 `async/await` 方法（`GetAsync`、`PostAsync`、`PutAsync`、`PatchAsync`、`DeleteAsync`、`GetBinaryAsync`、`SendAsync`、`GetResponseAsync`、`GetBinaryResponseAsync`）。
+- **`ZapLib.AspNetCore`**：
+  - 全新 ASP.NET Core `[ValidPlatform]` 授權過濾器，自動處理 `Request.EnableBuffering()` 與串流位置重置，不影響 Controller Model Binding。
+  - 支援 Minimal API `.RequireValidPlatform()`（`IEndpointFilter`）、`app.UseValidPlatform()`（Middleware）與 `services.AddZapLib(builder.Configuration)` 一行註冊。
+- **`Mailer`**：新增 `SendAsync(...)`、`From` 屬性與 `IDisposable`；Port 465 + SSL 自動選用 `SslOnConnect`。
+- **`Crypto`**：新增 `Crypto(string key, Encoding encoding = null)` 明確金鑰建構子；改用 `CryptographicOperations.FixedTimeEquals` 與 `RandomNumberGenerator.GetInt32`。
+- **`LogExecTime`**：實作 `IDisposable`，支援 `using var _ = new LogExecTime("...")` 自動記錄且避免重複寫入。
+- **組件版本對齊**：`AssemblyVersion`、`AssemblyFileVersion` 與 NuGet 版本統一由 `Directory.Build.props` 管理（`3.0.0`），並啟用 Central Package Management（`Directory.Packages.props`）與符號包（`.snupkg`）。
+
+### 🐛 修復的重要 Bug
+
+- **`Cast.To<T>(obj, def_val)`**：修復長期忽略呼叫端傳入 `def_val` 參數的 Bug（轉換失敗、null 或 `DBNull.Value` 時現在正確回傳 `def_val`），並補齊非 Nullable `Enum` 轉換支援。
+- **`OrderBy.WhiteList`**：修復委派執行時直接從外層白名單移除欄位導致第二次呼叫失效與多執行緒競爭的 Bug。
+- **`Mailer`**：修復失敗日誌明文記錄 `MAIL_PWD` 的資安漏洞；修復重試遞迴遺漏 `return` 導致重試成功仍回傳 `false` 的 Bug；改用 `MimeTypes.GetMimeType` 移除 `System.Web` 依賴並正確釋放附件 `FileStream`。
+- **`MyLog.Read`**：修復 `fileLen / PageSize` 整數除法導致 `MaxPage` 永遠無條件捨去的 Bug；改用 `FileShare.ReadWrite`、`ReadExactly` 與跨平台 `Path.Combine`。
+- **`SQL`**：修復 `QuickBulkCopy` 在 transaction 模式下誤傳 `null` transaction 與 rollback 例外風險；修復 `SetParaInput` 字串 `Contains` 造成 `@id` 誤配 `@id_list` 的問題；修復 `Connect()` 失敗與 `Close()` 後未重置 `IsConn` 的問題。
+- **`OracleSQL.ConvertParamPrefix`**：修復正則會誤將單引號字串內的 email（如 `'user@example.com'`）改寫為 `:example` 的邊界問題。
+- **`JsonReader` & `ValueTuple`**：將遞迴式解析改為迭代迴圈消除大型 JSON 陣列的 `StackOverflowException`；修復 `ValueTuple.Value(default_value)` 忽略預設值與 `ObjectTuple[null]` 例外。
+- **`ZipHelper`**：修復傳入 `null` `foldername` 時漏寫 `else` 導致 `NullReferenceException` 的 Bug，改用 `Path.Combine` 支援跨平台。
+- **`Fetch`**：修復 `GetBinaryResponse()` 與 `Qs` 在未送出請求或無 `BaseAddress` 時的 `NullReferenceException`。
+- **`DynamicObject` / `Mirror` / `DllLoader` / `JXPath`**：適配 .NET 8 `AssemblyBuilder.DefineDynamicAssembly`、安全處理 `ReflectionTypeLoadException`、完整讀取檔案位元組與安全處理無效 JSON。
+
 ## `2.6.0`
 
 1. **移除 DES 可逆加解密 API**：`Crypto.DESEncryption()` / `Crypto.DESDecryption()` 已移除，改由 `Crypto.AESEncryption()` / `Crypto.AESDecryption()` 取代。

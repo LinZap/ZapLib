@@ -1,6 +1,8 @@
 # Mailer
 
-`Mailer` 是 ZapLib 對 SMTP 寄信的封裝，底層採用 [MailKit](https://github.com/jstedfast/MailKit) — 比 .NET 內建的 `System.Net.Mail` 更穩定、支援更多現代 SMTP server 功能。
+> **v3 套件**：`dotnet add package ZapLib.Mail`（命名空間維持 `ZapLib`）
+
+`Mailer` 是 ZapLib 對 SMTP 寄信的封裝，底層採用 [MailKit](https://github.com/jstedfast/MailKit) — 支援 STARTTLS、Port 465 隱式 SSL（自動選用 `SecureSocketOptions.SslOnConnect`，取代舊版 `ImplicitMailer`）、同步 `Send()` 與非同步 `SendAsync()`，並實作 `IDisposable` 自動釋放附件串流。
 
 ## Namespace
 

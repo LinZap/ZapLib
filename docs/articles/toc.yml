@@ -1,5 +1,7 @@
 - name: Getting Started
   href: getting-started.md
+- name: Migration Guide (v2 → v3)
+  href: migration-v3.md
 - name: Global Config
   href: global-config.md
 - name: Fetch
@@ -30,12 +32,8 @@
       href: sql/exp-param.md
     - name: Oracle
       href: sql/oracle.md
-- name: Web API
+- name: ASP.NET Core
   items:
-    - name: ExtApiHelper
-      href: webapi/extapihelper.md
-    - name: SignalR
-      href: webapi/signalr.md
     - name: ValidPlatform
       href: webapi/valid-platform.md
 - name: Logging
@@ -70,8 +68,6 @@
       href: security/md5.md
 - name: Mailer
   href: mailer.md
-- name: Implicit Mailer
-  href: implicit-mailer.md
 - name: RegExp
   href: regexp.md
 - name: JSON Reader

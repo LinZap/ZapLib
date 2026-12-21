@@ -2,10 +2,11 @@ name: Build and Deploy Docs
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, v3 ]
     paths:
       - 'docs/**'
-      - 'ZapLib/**/*.cs'
+      - 'src/**/*.cs'
+      - 'src/**/*.csproj'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -20,41 +21,29 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET (for DocFX CLI)
+      - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Setup NuGet
-        uses: nuget/setup-nuget@v2
-
       - name: Install DocFX
         run: dotnet tool install -g docfx
-        shell: pwsh
 
-      - name: NuGet Restore (main project only)
-        # Restore packages for ZapLib.csproj only — the ZapLibUnitTest
-        # project references an internal-only package (Interface-SSO)
-        # that is not on public nuget.org. DocFX only needs the main
-        # project's metadata anyway.
-        run: nuget restore ZapLib\packages.config -PackagesDirectory packages
-        shell: pwsh
-
-      - name: Build ZapLib (so DocFX metadata can resolve refs)
-        run: msbuild ZapLib\ZapLib.csproj /p:Configuration=Release /m /nologo /verbosity:minimal
-        shell: pwsh
+      - name: Build ZapLib packages
+        run: |
+          dotnet build src/ZapLib/ZapLib.csproj -c Release
+          dotnet build src/ZapLib.SqlServer/ZapLib.SqlServer.csproj -c Release
+          dotnet build src/ZapLib.Oracle/ZapLib.Oracle.csproj -c Release
+          dotnet build src/ZapLib.Mail/ZapLib.Mail.csproj -c Release
+          dotnet build src/ZapLib.AspNetCore/ZapLib.AspNetCore.csproj -c Release
 
       - name: Build DocFX site
         run: docfx docs/docfx.json --logLevel Info
-        shell: pwsh
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, v3 ]
+  pull_request:
+    branches: [ master, v3 ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore ZapLib.sln
+
+      - name: Build (Release)
+        run: dotnet build ZapLib.sln -c Release --no-restore
+
+      - name: Test (Release)
+        run: dotnet test ZapLib.sln -c Release --no-build --logger "console;verbosity=normal"
+
+      - name: Pack NuGet packages
+        run: dotnet pack ZapLib.sln -c Release --no-build -o artifacts/nupkgs

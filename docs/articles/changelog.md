@@ -4,6 +4,35 @@
 
 本頁列出近期版本的重點：
 
+## `3.0.0` 🚀
+
+全面轉向 **`.NET 8.0` 跨平台**，拆分為 5 個獨立 NuGet 套件，清除歷史包袱並補齊原生 `async/await` 與 `IDisposable`。
+
+### 📦 模組化拆包
+
+* **`ZapLib`（Core）**：`Fetch`、`Config`、`Crypto`、`PlatformValidator`、`MyLog`、`LogExecTime`、`JsonReader`、`JXPath`、`RegExp`、`ZipHelper`、`Cast`、`Mirror`、`QueryString`、`DynamicObject`、`ClassMirror`、`DllLoader`
+* **`ZapLib.SqlServer`**：`SQL`、`ExpParam`、`OrderBy`、`SQLTypeAttribute`（`Microsoft.Data.SqlClient`）
+* **`ZapLib.Oracle`**：`OracleSQL`（`Oracle.ManagedDataAccess.Core`）
+* **`ZapLib.Mail`**：`Mailer`（`MailKit` 4.16）
+* **`ZapLib.AspNetCore`**：ASP.NET Core `[ValidPlatform]`、`RequireValidPlatform()`、`ValidPlatformMiddleware`、`AddZapLib()`
+
+### 💥 Breaking Changes & 升級重點
+
+* 目標框架由 `.NET Framework 4.7.2` 改為 `.NET 8.0`（跨平台）；舊版請繼續使用 `v2.6.0`
+* `Config` 改接 `Microsoft.Extensions.Configuration`（`appsettings.json` + 環境變數 + `Config.UseConfiguration`），移除舊寫檔 API
+* 移除全部既有 `[Obsolete]` 方法、`ImplicitMailer`（`AIM`）、`ExtApiHelper`、`ApiControllerSignalR` 與 `MyLog.Event()`
+* 移除 `Const.Key` / `Const.GodKey` 原始碼預設硬編碼金鑰
+* 詳見完整 [Migration Guide (v2 → v3)](migration-v3.md)
+
+### ✨ 新功能與重大修復
+
+* `SQL` / `OracleSQL` / `Fetch` / `Mailer` 全面補齊原生 `async/await` 與 `IDisposable` / `IAsyncDisposable`
+* `SQL` / `OracleSQL` 新增 `QuickExecute` / `QuickExecuteAsync`、屬性反射快取與 Dictionary 參數支援；`OracleSQL` 補齊 Transaction
+* `Fetch` 預設共享 `SocketsHttpHandler` 連線池並支援注入外部 `HttpClient`
+* 修復 `Cast.To<T>(obj, def_val)` 忽略預設值、`OrderBy.WhiteList` 重複呼叫失效、`Mailer` 日誌明文密碼與重試漏回傳值、`MyLog.Read` 整數除法、`JsonReader` 大陣列堆疊溢位、`ZipHelper` null NRE 等多項 Bug
+
+---
+
 ## `2.6.0`
 
 ### 🔒 Crypto 演算法更新

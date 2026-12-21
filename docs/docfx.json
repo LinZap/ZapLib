@@ -3,7 +3,7 @@
     {
       "src": [
         {
-          "src": "../ZapLib",
+          "src": "../src",
           "files": [ "**/*.csproj" ]
         }
       ],
@@ -11,7 +11,7 @@
       "disableGitFeatures": false,
       "disableDefaultFilter": false,
       "properties": {
-        "TargetFramework": "net472"
+        "TargetFramework": "net8.0"
       }
     }
   ],
@@ -36,7 +36,7 @@
       "_disableContribution": false,
       "_gitContribute": {
         "repo": "https://github.com/LinZap/ZapLib",
-        "branch": "master"
+        "branch": "v3"
       }
     },
     "template": [ "default", "modern" ],
