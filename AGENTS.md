@@ -22,6 +22,7 @@
 - `tests/`：對應的 5 個 MSTest 單元／整合測試專案（全數離線可執行，無外部 DB 或網路相依）。
 - `docs/`：DocFX 文件站來源（`docs/docfx.json` 指向 `../src/**/*.csproj`，`net8.0`）。`docs/api/*.yml`、`docs/_site/`、`docs/obj/` 為產物，不要手改。
 - `.github/workflows/ci.yml`：Ubuntu CI（`dotnet restore` / `build` / `test` / `pack`）。
+- `.github/workflows/release.yml`：透過 NuGet Trusted Publishing（OIDC `NuGet/login@v1`）於推送版本 Tag 時自動驗證、打包並發佈全部 5 個套件至 NuGet.org。
 - `.github/workflows/docs.yml`：Ubuntu DocFX 建置與 GitHub Pages 部署。
 
 ## 建置、測試與打包

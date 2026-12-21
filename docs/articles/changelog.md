@@ -1,6 +1,6 @@
 # Changelog
 
-完整的版本紀錄請見專案根目錄的 [CHANGELOG.md](https://github.com/LinZap/ZapLib/blob/master/CHANGELOG.md)。
+完整的版本紀錄請見專案根目錄的 [CHANGELOG.md](https://github.com/LinZap/ZapLib/blob/v3/CHANGELOG.md)。
 
 本頁列出近期版本的重點：
 
@@ -13,7 +13,7 @@ ZapLib v3 首個公開測試版：全面轉向 **`.NET 8.0` 跨平台**，拆分
 * **`ZapLib`（Core）**：`Fetch`、`Config`、`Crypto`、`PlatformValidator`、`MyLog`、`LogExecTime`、`JsonReader`、`JXPath`、`RegExp`、`ZipHelper`、`Cast`、`Mirror`、`QueryString`、`DynamicObject`、`ClassMirror`、`DllLoader`
 * **`ZapLib.SqlServer`**：`SQL`、`ExpParam`、`OrderBy`、`SQLTypeAttribute`（`Microsoft.Data.SqlClient`）
 * **`ZapLib.Oracle`**：`OracleSQL`（`Oracle.ManagedDataAccess.Core`）
-* **`ZapLib.Mail`**：`Mailer`（`MailKit` 4.16）
+* **`ZapLib.Mail`**：`Mailer`（`MailKit` 4.18）
 * **`ZapLib.AspNetCore`**：ASP.NET Core `[ValidPlatform]`、`RequireValidPlatform()`、`ValidPlatformMiddleware`、`AddZapLib()`
 
 ### 💥 Breaking Changes & 升級重點

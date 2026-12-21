@@ -13,7 +13,7 @@
    - `ZapLib`（Core）：`Fetch`、`Config`、`Crypto`、`PlatformValidator`、`MyLog`、`LogExecTime`、`JsonReader`、`JXPath`、`RegExp`、`ZipHelper`、`Cast`、`Mirror`、`QueryString`、`DynamicObject`、`ClassMirror`、`DllLoader`
    - `ZapLib.SqlServer`：`SQL`、`ExpParam`、`ISQLParam`、`SQLTypeAttribute`、`ISQLTypeAttribute`、`OrderBy`（底層改用 `Microsoft.Data.SqlClient`）
    - `ZapLib.Oracle`：`OracleSQL`（底層改用 `Oracle.ManagedDataAccess.Core`）
-   - `ZapLib.Mail`：`Mailer`（底層 `MailKit` 4.16）
+   - `ZapLib.Mail`：`Mailer`（底層 `MailKit` 4.18）
    - `ZapLib.AspNetCore`：`[ValidPlatform]`（`IAsyncAuthorizationFilter`）、`ValidPlatformEndpointFilter`、`ValidPlatformMiddleware`、`AddZapLib()` 等擴充方法
 3. **`Config` 改接 `Microsoft.Extensions.Configuration`**：
    - 不再依賴 `System.Configuration.ConfigurationManager` / `App.config` / `Web.config`。
