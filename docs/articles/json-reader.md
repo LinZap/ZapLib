@@ -1,5 +1,7 @@
 # JSON Reader
 
+> **v3 套件**：`ZapLib`（核心套件）。v3 已將解析改為迭代式迴圈（大型 JSON 陣列不會發生 `StackOverflowException`），並修復 `ValueTuple.Value(default_value)` 與 `ObjectTuple[null]` 邊界處理。
+
 `JsonReader` 是 ZapLib 用串流方式解析 JSON 字串的工具。最大特色是 — **安全的深層索引存取**：對不存在的 key、null 值、型別不符通通不會 throw `NullReferenceException`，而是回傳 `default` 或你指定的預設值。
 
 > **與 `JsonConvert.DeserializeObject<dynamic>` 的差別**：`dynamic` 對不存在的成員會 throw `RuntimeBinderException`。`JsonReader` 不會 — 適合「解析來源不可信、結構善變」的 JSON。

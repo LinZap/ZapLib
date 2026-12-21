@@ -1,4 +1,4 @@
-name: Build and Deploy Docs
+name: Build and Deploy Docs (v2 + v3)
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - 'docs/**'
       - 'src/**/*.cs'
       - 'src/**/*.csproj'
+      - 'ZapLib/**/*.cs'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -20,11 +21,66 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-v2:
+    name: Build v2 Docs (master -> /)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout master (v2)
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Setup .NET (for DocFX CLI)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: Install DocFX
+        run: dotnet tool install -g docfx
+        shell: pwsh
+
+      - name: NuGet Restore (main project only)
+        run: nuget restore ZapLib\packages.config -PackagesDirectory packages
+        shell: pwsh
+
+      - name: Build ZapLib v2 (for DocFX metadata)
+        run: msbuild ZapLib\ZapLib.csproj /p:Configuration=Release /m /nologo /verbosity:minimal
+        shell: pwsh
+
+      - name: Inject v3 Docs switcher link into v2 navbar
+        shell: pwsh
+        run: |
+          $tocPath = "docs/toc.yml"
+          $content = Get-Content $tocPath -Raw
+          if ($content -notmatch 'v3 Docs') {
+            Add-Content -Path $tocPath -Value "`n- name: v3 Docs (Beta)`n  href: https://linzap.github.io/ZapLib/v3/"
+          }
+
+      - name: Build DocFX v2 site
+        run: docfx docs/docfx.json --logLevel Info
+        shell: pwsh
+
+      - name: Upload v2 site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-v2
+          path: docs/_site
+          retention-days: 1
+
+  build-v3:
+    name: Build v3 Docs (v3 -> /v3/)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout v3
         uses: actions/checkout@v4
+        with:
+          ref: v3
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
@@ -34,7 +90,7 @@ jobs:
       - name: Install DocFX
         run: dotnet tool install -g docfx
 
-      - name: Build ZapLib packages
+      - name: Build ZapLib v3 packages (for DocFX metadata)
         run: |
           dotnet build src/ZapLib/ZapLib.csproj -c Release
           dotnet build src/ZapLib.SqlServer/ZapLib.SqlServer.csproj -c Release
@@ -42,21 +98,44 @@ jobs:
           dotnet build src/ZapLib.Mail/ZapLib.Mail.csproj -c Release
           dotnet build src/ZapLib.AspNetCore/ZapLib.AspNetCore.csproj -c Release
 
-      - name: Build DocFX site
+      - name: Build DocFX v3 site
         run: docfx docs/docfx.json --logLevel Info
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload v3 site artifact
+        uses: actions/upload-artifact@v4
         with:
+          name: site-v3
           path: docs/_site
+          retention-days: 1
 
   deploy:
-    needs: build
+    name: Combine & Deploy GitHub Pages
+    needs: [ build-v2, build-v3 ]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Download v2 site to root (/)
+        uses: actions/download-artifact@v4
+        with:
+          name: site-v2
+          path: _combined
+
+      - name: Download v3 site to /v3/
+        uses: actions/download-artifact@v4
+        with:
+          name: site-v3
+          path: _combined/v3
+
+      - name: Add .nojekyll
+        run: touch _combined/.nojekyll
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _combined
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

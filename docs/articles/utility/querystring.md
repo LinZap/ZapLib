@@ -32,13 +32,7 @@ keyword=ZapLib&page=2&sort=since%20desc
 
 ### URL Encoding 行為
 
-預設會用 `Uri.EscapeUriString`（適合直接拼在 URL 後面）。如果想用 `HttpUtility.UrlEncode` 風格（百分號編碼非 ASCII 字元），在 config 加：
-
-```xml
-<appSettings>
-  <add key="aspnet:DontUsePercentUUrlEncoding" value="true" />
-</appSettings>
-```
+v3 統一採用標準 `Uri.EscapeDataString` 進行鍵值百分號編碼，不再依賴舊版 .NET Framework 的 `Uri.EscapeUriString` 或 `aspnet:DontUsePercentUUrlEncoding` 設定。
 
 ### Null / Empty 自動忽略
 
@@ -107,21 +101,19 @@ string result = f.Get(new
 
 詳見 [Fetch / Basic Usage](../fetch/basic-usage.md)。
 
-### Web API 收 Query String → 強型別
+### 手動解析 Query String → 強型別物件
 
 ```csharp
-[HttpGet]
-public HttpResponseMessage Search()
+[HttpGet("search")]
+public IActionResult Search()
 {
-    var api = new ExtApiHelper(this);
-    string qs = Request.RequestUri.Query.TrimStart('?');
-
+    string qs = Request.QueryString.Value?.TrimStart('?') ?? string.Empty;
     SearchParam param = QueryString.Objectify<SearchParam>(qs);
-    // ... 用 param.keyword、param.page 處理
+    return Ok(param);
 }
 ```
 
-> Web API 已內建 model binding，這個寫法只適合手動處理特殊情境（例如 query 名稱含 `[]` 或重複 key）。
+> ASP.NET Core 已內建 `[FromQuery]` Model Binding，這個寫法適合需要手動解析外部傳入查詢字串的情境。
 
 ### Object Round-Trip
 

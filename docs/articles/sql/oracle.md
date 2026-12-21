@@ -2,17 +2,19 @@
 
 > **v3 套件**：`dotnet add package ZapLib.Oracle`（命名空間維持 `ZapLib`）
 
-`OracleSQL` 用於連線 Oracle 資料庫，底層採用純託管的 `Oracle.ManagedDataAccess.Core`（免安裝 Oracle Client、支援跨平台 `.NET 8`）。v3 已補齊交易（`transaction: true`）、`QuickExecute`、完整原生 `async/await` 與 `IDisposable` / `IAsyncDisposable`。
+`OracleSQL` 用於連線 Oracle 資料庫，底層採用純託管的 **`Oracle.ManagedDataAccess.Core`**（免安裝 Oracle Client、支援跨平台 `.NET 8`）。v3 已全面補齊 **Transaction**、**`QuickExecute` / `QuickExecuteAsync`**、完整原生 **`async/await`** 與 **`IDisposable` / `IAsyncDisposable`**，使用體驗與 `SQL` 一致。
 
 ## Highlights
 
-* 底層採用 [Oracle.ManagedDataAccess.Core](https://www.nuget.org/packages/Oracle.ManagedDataAccess.Core) 純託管套件 — **部署機器不需要安裝 Oracle Client**
-* SQL 中的參數寫法**沿用 `@name`** — 內部會自動轉成 Oracle 原生的 `:name`（自動跳過單引號字串常值內的 `@`）並啟用 `BindByName`
-* API 介面與 `SQL` 一致，同時支援同步與 `async/await`、`QuickExecute` 與 Transaction
+* 純託管驅動 `Oracle.ManagedDataAccess.Core` — **部署機器免裝 Oracle Client**
+* 沿用 `@name` 參數語法 — 自動轉為 Oracle `:name`（會安全跳過單引號字串常值如 `'user@example.com'`）並啟用 `BindByName`
+* 支援匿名物件、POCO 與 `Dictionary<string, object>` 參數，並具備屬性反射快取與數值安全轉型（Oracle `NUMBER` 自動對應 `int`/`long`/`decimal`/`enum`）
+* 敏感參數（如密碼、Token）於日誌紀錄時由 `LogSanitizer` 自動遮罩
 
 ## Namespace
 
 ```csharp
+using Oracle.ManagedDataAccess.Client;
 using ZapLib;
 ```
 
@@ -30,10 +32,8 @@ using ZapLib;
 
 ## Initialize
 
-`OracleSQL` 接受 `ConnectionStrings` 中的**名稱**或**完整連線字串**，亦可選填是否開啟 Transaction：
-
 ```csharp
-// 以 ConnectionStrings 名稱建立（支援 using / await using 自動釋放連線）
+// 以 ConnectionStrings 名稱建立（推薦搭配 await using）
 await using OracleSQL db = new OracleSQL("OracleConn");
 
 // 開啟交易
@@ -45,103 +45,84 @@ await using OracleSQL db2 = new OracleSQL(
 );
 ```
 
-## Quick Query (Typed)
+## Quick Query（Typed & Dynamic）
 
-宣告與 Oracle 欄位對應的 model — 注意：Oracle 欄位習慣大寫，**屬性名稱比對不分大小寫**，所以兩種寫法都可以：
+屬性比對不分大小寫：
 
 ```csharp
-// 寫法 1：依 Oracle 慣例大寫
-public class HR_Row
-{
-    public string EMPN  { get; set; }
-    public string ENAME { get; set; }
-    public DateTime HIREDATE { get; set; }
-}
-
-// 寫法 2：用 C# 慣例
 public class HrRow
 {
-    public string Empn  { get; set; }
+    public string Empn { get; set; }
     public string Ename { get; set; }
     public DateTime HireDate { get; set; }
 }
-```
 
-```csharp
-OracleSQL db = new OracleSQL("OracleConn");
+await using OracleSQL db = new OracleSQL("OracleConn");
 
-HR_Row[] users = db.QuickQuery<HR_Row>(
+// 強型別非同步查詢（亦提供同步 db.QuickQuery<HrRow>(...)）
+HrRow[] users = await db.QuickQueryAsync<HrRow>(
     "SELECT * FROM HR_VIEW WHERE EMPN = @empn",
     new { empn = "625871" }
 );
 
-foreach (var u in users)
+// 動態查詢
+dynamic[] rows = await db.QuickDynamicQueryAsync("SELECT * FROM HR_VIEW");
+```
+
+## Modify (`QuickExecuteAsync` / `QuickExecute`)
+
+```csharp
+await using OracleSQL db = new OracleSQL("OracleConn", transaction: true);
+
+int affected = await db.QuickExecuteAsync(
+    "UPDATE HR_EMP SET STATUS = @status WHERE EMPN = @empn",
+    new { status = "A", empn = "625871" }
+);
+
+if (affected < 0)
 {
-    Console.WriteLine($"{u.EMPN} {u.ENAME} {u.HIREDATE:yyyy-MM-dd}");
+    Console.WriteLine("更新失敗：" + db.GetErrorMessage());
 }
 ```
 
-> 注意 SQL 寫的是 `@empn`，但實際送進 Oracle 時會被自動轉為 `:empn`。**你不需要關心這個轉換**。
-
-## Quick Query (Dynamic)
-
-不想宣告 model？直接拿 `dynamic[]`：
+## Manual Connection & Transaction
 
 ```csharp
-dynamic[] rows = db.QuickDynamicQuery("SELECT * FROM HR_VIEW");
-
-foreach (var row in rows)
-{
-    Console.WriteLine($"{row.EMPN} {row.ENAME}");
-}
-```
-
-## Error Handling
-
-與 `SQL` 一樣，失敗時回傳 `null`，錯誤訊息從 `GetErrorMessage()` 取得：
-
-```csharp
-HR_Row[] users = db.QuickQuery<HR_Row>("SELECT * FROM NOT_EXIST_TABLE");
-
-if (users == null)
-{
-    Console.WriteLine("查詢失敗：" + db.GetErrorMessage());
-}
-```
-
-## Manual Connection
-
-需要更細的控制時，可手動開連線、跑 `Query()` 拿 `OracleDataReader`、自行 fetch：
-
-```csharp
-OracleSQL db = new OracleSQL("OracleConn");
-db.Connect();
+await using OracleSQL db = new OracleSQL("OracleConn", transaction: true);
+await db.ConnectAsync();
 
 if (db.IsConn)
 {
-    using (var reader = db.Query("SELECT * FROM HR_VIEW WHERE EMPN = @empn",
-                                  new { empn = "625871" }))
+    try
     {
-        HR_Row[] data = db.fetch<HR_Row>(reader);
-        // ... 自行處理
+        await using OracleDataReader reader = await db.QueryAsync(
+            "SELECT * FROM HR_VIEW WHERE EMPN = @empn",
+            new { empn = "625871" });
+
+        HrRow[] data = await db.fetchAsync<HrRow>(reader);
+        await db.Tran.CommitAsync();
     }
-    db.Close();
+    catch
+    {
+        await db.Tran.RollbackAsync();
+        throw;
+    }
 }
 ```
 
-## Differences vs SQL
+## Comparison vs `SQL`
 
-| 項目 | `SQL` | `OracleSQL` |
+| 項目 | `SQL` (`ZapLib.SqlServer`) | `OracleSQL` (`ZapLib.Oracle`) |
 |---|---|---|
-| 底層套件 | `System.Data.SqlClient` | `Oracle.ManagedDataAccess` |
-| 部署需求 | — | 純託管，**免安裝 Oracle Client** |
-| 建構子 | 3 種 | 1 種（僅接受連線字串或其名稱） |
-| 參數寫法 | `@name` | `@name`（內部自動轉 `:name`） |
-| Transaction | ✅ | 🚧 預留中 |
-| Stored Procedure | ✅ | 🚧 規劃中 |
-| Bulk Copy | ✅ | 🚧 規劃中 |
+| 底層套件 | `Microsoft.Data.SqlClient` | `Oracle.ManagedDataAccess.Core` |
+| 跨平台 / 免裝 Client | ✅ | ✅ |
+| 參數語法 | `@name` | `@name`（自動轉 `:name`，跳過字串常值） |
+| `QuickQuery` / `QuickDynamicQuery` / `QuickExecute`（Sync + Async） | ✅ | ✅ |
+| `IDisposable` / `IAsyncDisposable` | ✅ | ✅ |
+| Transaction | ✅ | ✅ |
+| Bulk Copy / Stored Procedure / NoWait | ✅ | 🚧 規劃中 |
 
 ## See Also
 
-* [SQL - Basic Usage](basic-usage.md) — `SQL` 類別的完整介紹
-* [Changelog `2.5.0-beta1`](../changelog.md) — `OracleSQL` 的版本紀錄
+* [SQL - Basic Usage](basic-usage.md)
+* [Migration Guide (v2 → v3)](../migration-v3.md)

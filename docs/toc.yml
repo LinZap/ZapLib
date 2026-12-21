@@ -4,3 +4,5 @@
 - name: API Reference
   href: api/
   homepage: api/index.md
+- name: v2 Docs (Stable)
+  href: https://linzap.github.io/ZapLib/

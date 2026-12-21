@@ -1,5 +1,7 @@
 # Utility - Mirror
 
+> **v3 套件**：`ZapLib`（核心套件）。v3 在 `GetClasses<T>` 中安全處理 `ReflectionTypeLoadException`，避免 .NET 8 動態組件造成中斷。
+
 `Mirror` 是反射（reflection）相關的萬用工具。封裝了 `Type.GetProperties()`、跨組件搜尋類別、批次成員覆蓋等常見模式。
 
 ## Namespace

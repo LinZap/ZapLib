@@ -1,6 +1,8 @@
 # LogExecTime
 
-`LogExecTime` 是一個極簡的計時工具 — `new` 出來就開始計時、呼叫 `Log()` 印出耗時。常用來測 SQL 查詢、外部 API 呼叫的效能。
+> **v3 套件**：`ZapLib`（核心套件）
+
+`LogExecTime` 是一個極簡的計時工具 — 建立當下即開始計時，支援手動呼叫 `Log()` 或透過 **`using` 離開區塊時自動記錄耗時**（v3 新增 `IDisposable` 實作且防重複記錄）。
 
 ## Namespace
 
@@ -8,111 +10,62 @@
 using ZapLib;
 ```
 
-## Basic Usage
+## Basic Usage（v3 推薦 `using` 寫法）
 
 ```csharp
-LogExecTime t = new LogExecTime("Heavy Calculation");
+using (LogExecTime t = new LogExecTime("Heavy Calculation"))
+{
+    await Task.Delay(500);
+}
+// 離開 using 區塊時自動呼叫 Log()
+```
 
-// ... 做事
-Thread.Sleep(1500);
+亦可手動呼叫 `Log()`（後續即使離開 `using` 也不會重複寫兩次）：
 
+```csharp
+using LogExecTime t = new LogExecTime("Manual Step");
+DoWork();
 t.Log();
+Console.WriteLine($"耗時：{t.DiffTime.TotalMilliseconds} ms");
 ```
 
 **Log 檔輸出：**
 
-```
+```text
 [11:40:19] [Log Exec Time] Heavy Calculation
-Takes 1.514 second
+Takes 0.502 second
 ```
 
 ## Enable / Disable Globally
 
-`Log()` 是否實際寫入，由 Config 控制：
+`Log()` 是否寫檔由 `appsettings.json` 或環境變數控制：
 
-```xml
-<appSettings>
-  <add key="LogExecTime" value="true" />
-</appSettings>
+```json
+{
+  "ZapLib": {
+    "LogExecTime": "true",
+    "MyLog": "./logs"
+  }
+}
 ```
 
-* `true` → 寫入 `MyLog`
-* `false` 或未設 → `Log()` 變成 no-op，**完全不寫**
-
-> 設計理念：開發 / 除錯時開、Production 時關。**程式中的計時程式碼不需要為了開關到處包 `#if DEBUG`**。
-
-## Read Time Manually
-
-如果你想自己拿耗時、不依賴 config 開關：
-
-```csharp
-LogExecTime t = new LogExecTime("Inline Test");
-DoSomething();
-t.Log();   // 這行可能不寫檔，但 EndTime / DiffTime 一定會被算出來
-
-TimeSpan elapsed = t.DiffTime;
-double ms = elapsed.TotalMilliseconds;
-Console.WriteLine($"耗時 {ms} ms");
-```
-
-可讀屬性：
-
-| 屬性 | 說明 |
-|---|---|
-| `Name` | 行為名稱（建構時傳入） |
-| `StartTime` | `new` 當下 |
-| `EndTime` | `Log()` 被呼叫的當下 |
-| `DiffTime` | `EndTime - StartTime` |
+* `"true"` → 寫入 `MyLog`
+* `"false"` 或未設定 → 不寫檔，但仍會計算 `EndTime` 與 `DiffTime` 供程式讀取
 
 ## SQL Auto-Tracing
 
-`SQL` 與 `OracleSQL` 內部已經幫每個 query 包了 `LogExecTime` — 你**不需要手寫**：
+`SQL` 與 `OracleSQL` 內部皆已自動包好 `LogExecTime`，開啟 `ZapLib:LogExecTime = "true"` 即可自動追蹤每條 SQL 的耗時與 `TraceCode`（且敏感參數會經 `LogSanitizer` 自動遮罩為 `***`）。
 
-```csharp
-// 開 LogExecTime
-<add key="LogExecTime" value="true" />
+## Properties
 
-// 跑任何 SQL
-SQL db = new SQL("DefaultConn");
-db.QuickQuery<ModelBook>("SELECT * FROM Book");
-```
-
-Log 自動出現：
-
-```
-[11:40:19] [Log Exec Time] Exec sql: SELECT * FROM Book
-Param: null
-TraceCode: 7a5e2f...
-Takes 0.014 second
-```
-
-## Pattern: 用 using 自動 Log
-
-`LogExecTime` 本身**不實作 `IDisposable`**，但你可以包一層：
-
-```csharp
-public sealed class TimingScope : IDisposable
-{
-    private readonly LogExecTime _t;
-    public TimingScope(string name) => _t = new LogExecTime(name);
-    public void Dispose() => _t.Log();
-}
-
-// 使用
-using (new TimingScope("Batch Import"))
-{
-    ImportFromCsv("data.csv");
-}
-// 離開 using → 自動 Log()
-```
-
-## When NOT to Use
-
-* **微秒級效能量測** — `MyLog.Write` 本身就有 disk I/O 成本。請改用 `Stopwatch` + memory buffer
-* **不想吃 ZapLib 的 Config 機制** — 自己用 `Stopwatch` 更輕量
-* **想送到 APM / Application Insights** — 走專用 SDK，不要繞 `MyLog`
+| 屬性 | 說明 |
+|---|---|
+| `Name` | 行為名稱 |
+| `StartTime` | 建構當下時間 |
+| `EndTime` | 呼叫 `Log()` 當下時間 |
+| `DiffTime` | `EndTime - StartTime` |
 
 ## See Also
 
-* [MyLog](mylog.md) — `LogExecTime` 內部寫檔的工具
-* [Global Config — LogExecTime](../global-config.md#logexectime)
+* [MyLog](mylog.md)
+* [Global Config](../global-config.md)

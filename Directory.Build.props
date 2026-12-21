@@ -18,7 +18,7 @@
     <Company>Zap Lin</Company>
     <Copyright>Copyright Zap Lin 2018-2026</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://linzap.github.io/ZapLib/</PackageProjectUrl>
+    <PackageProjectUrl>https://linzap.github.io/ZapLib/v3/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/LinZap/ZapLib</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>

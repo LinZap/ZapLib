@@ -1,5 +1,7 @@
 # RegExp
 
+> **v3 套件**：`ZapLib`（核心套件）。v3 內建預設 2 秒 `MatchTimeout` 防護 ReDoS，並新增可自訂 `TimeSpan` 超時的建構子重載。
+
 `RegExp` 是 ZapLib 對 `System.Text.RegularExpressions.Regex` 的輕量封裝，提供 jQuery / JavaScript 風格的 `exec()` 介面 — 一行拿到所有比對結果與群組。
 
 ## Namespace

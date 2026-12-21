@@ -29,8 +29,8 @@
     ],
     "output": "_site",
     "globalMetadata": {
-      "_appName": "ZapLib",
-      "_appTitle": "ZapLib Documentation",
+      "_appName": "ZapLib v3 (beta)",
+      "_appTitle": "ZapLib v3 Documentation",
       "_appFooter": "Copyright © ZapLin. ZapLib is released under the MIT License.",
       "_enableSearch": true,
       "_disableContribution": false,

@@ -30,6 +30,8 @@
       href: sql/no-wait.md
     - name: ExpParam (IN Clause)
       href: sql/exp-param.md
+    - name: OrderBy (Whitelist)
+      href: sql/order-by.md
     - name: Oracle
       href: sql/oracle.md
 - name: ASP.NET Core

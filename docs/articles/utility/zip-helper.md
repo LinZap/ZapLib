@@ -65,13 +65,13 @@ zip.AddFile("docs", @"C:\data\readme.txt", newfilename: "README.md");
 // zip 內：docs/README.md
 ```
 
-## Path Sanitization
+## Path Sanitization & Zip Slip 防護（v3）
 
-`ZipHelper` 會**過濾 `.` 與 `..`**，避免目錄穿越攻擊：
+`ZipHelper` 不僅過濾子目錄中的 `.` 與 `..`，v3 更進一步對 `foldername` 與 `newfilename` 做單段檔名淨化與**基準目錄邊界驗證**（`Path.GetFullPath` 嚴格比對），徹底防堵目錄穿越與 Zip Slip 攻擊；同時支援跨平台路徑（`Path.Combine`），傳入 `foldername: null` 時會安全自動產生 GUID 目錄名：
 
 ```csharp
-zip.AddFile("../../escape", @"C:\sensitive.txt");
-// 實際只用到 "escape"，無法穿越到 ZipDirName 之外
+zip.AddFile("../../escape", Path.Combine("data", "sample.txt"), newfilename: "../../renamed.txt");
+// 任何路徑穿越都會被淨化，檔案絕不會寫出至 Root 目錄之外
 ```
 
 ## Collision Handling
@@ -116,36 +116,31 @@ if (!zip.Zip())
 * 沒有目的地的寫入權限
 * `root` 路徑不存在
 
-## Real-World Pattern: Web API 動態打包下載
+## Real-World Pattern: ASP.NET Core 動態打包下載
 
 ```csharp
-[HttpPost]
-public HttpResponseMessage DownloadReports([FromBody] int[] reportIds)
+[HttpPost("download")]
+public async Task<IActionResult> DownloadReports([FromBody] int[] reportIds)
 {
-    var api = new ExtApiHelper(this);
-    var db = new SQL("DefaultConn");
+    await using SQL db = new SQL("DefaultConn");
+    ZipHelper zip = new ZipHelper($"reports-{DateTime.Now:yyyyMMddHHmmss}", Path.GetTempPath());
 
-    var zip = new ZipHelper($"reports-{DateTime.Now:yyyyMMddHHmmss}", Path.GetTempPath());
+    ModelReport[] reports = await db.QuickQueryAsync<ModelReport>(
+        "SELECT * FROM Reports WHERE id IN (@ids)",
+        new { ids = new ExpParam(reportIds) }
+    );
 
-    foreach (var id in reportIds)
+    foreach (ModelReport r in reports ?? Array.Empty<ModelReport>())
     {
-        ModelReport r = db.QuickQuery<ModelReport>(
-            "SELECT * FROM Reports WHERE id = @id",
-            new { id },
-            isfetchall: false
-        )[0];
         zip.AddFile("", r.FilePath);
     }
 
     if (!zip.Zip())
     {
-        return api.GetResponse(new { error = string.Join("\n", zip.ErrorLogs) },
-                               HttpStatusCode.InternalServerError);
+        return StatusCode(500, new { error = string.Join("\n", zip.ErrorLogs) });
     }
 
-    return api.GetStreamResponse(zip.ZipDist,
-                                  name: Path.GetFileName(zip.ZipDist),
-                                  type: "application/zip");
+    return PhysicalFile(zip.ZipDist, "application/zip", Path.GetFileName(zip.ZipDist));
 }
 ```
 

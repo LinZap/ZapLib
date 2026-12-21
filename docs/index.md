@@ -1,4 +1,7 @@
-# ZapLib
+# ZapLib v3 (beta)
+
+> [!NOTE]
+> 你目前正在閱讀 **ZapLib `v3.0.0-beta1`（.NET 8.0+）** 文件站。若專案仍使用 `.NET Framework 4.7.2`（`v2.6.0`），請前往 **[v2 穩定版文件站](https://linzap.github.io/ZapLib/)**。
 
 > 受 jQuery 與 Node.js 啟發，**ZapLib v3** 是一個輕量、模組化的 **.NET 8** 跨平台 C# 工具庫，協助開發者用最少的程式碼完成常見開發任務 — HTTP 請求、SQL Server / Oracle 查詢、SMTP 寄信、ASP.NET Core S2S 驗證、設定、日誌、JSON 與反射工具。
 

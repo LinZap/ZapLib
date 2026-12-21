@@ -99,19 +99,21 @@ int age3 = ((JValue)raw).Value<int>();
 
 ## Real-World Pattern: 設定驅動的欄位映射
 
-```xml
-<appSettings>
-  <add key="UserName_Path"  value="result/data/user/displayName" />
-  <add key="UserEmail_Path" value="result/data/user/contact/email" />
-</appSettings>
+```json
+{
+  "ApiMapping": {
+    "UserNamePath": "result/data/user/displayName",
+    "UserEmailPath": "result/data/user/contact/email"
+  }
+}
 ```
 
 ```csharp
-Fetch f = new Fetch("https://api.example.com/me");
-string json = f.Get();
+using Fetch f = new Fetch("https://api.example.com/me");
+string json = await f.GetAsync();
 
-string name = JXPath.GetValue(json, Config.Get("UserName_Path"))?.ToString();
-string email = JXPath.GetValue(json, Config.Get("UserEmail_Path"))?.ToString();
+string name = JXPath.GetValue(json, Config.Get("ApiMapping:UserNamePath"))?.ToString();
+string email = JXPath.GetValue(json, Config.Get("ApiMapping:UserEmailPath"))?.ToString();
 ```
 
 > 這種「**路徑寫在 config，程式不用改**」的模式，適合對接多個 schema 略有差異的外部 API。

@@ -1,5 +1,7 @@
 # Utility - Cast
 
+> **v3 套件**：`ZapLib`（核心套件）。v3 完整修復了 `Cast.To<T>(obj, def_val)` 轉換失敗或遇 `null` / `DBNull.Value` 時正確回傳指定 `def_val`，並支援非 Nullable `Enum` 與相容型別直出。
+
 `Cast` 是萬用型別轉換靜態類別。比起 `Convert.ChangeType()`，它**轉不過時不 throw**，而是回傳 `default(T)` 或你指定的預設值 — 寫起來更乾淨。
 
 ## Namespace
@@ -106,14 +108,12 @@ Cast.CanBeNull(typeof(DateTime?)); // true
 
 ## Real-World Patterns
 
-### 從 Query String 安全取參數
+### 從 ASP.NET Core Query String 安全取參數
 
 ```csharp
-var api = new ExtApiHelper(this);
-
-int page = Cast.To<int>(api.GetQuery("page"), def_val: 1);
-int limit = Cast.To<int>(api.GetQuery("limit"), def_val: 20);
-Status status = Cast.ToEnum<Status>(api.GetQuery("status"), Status.Active);
+int page = Cast.To<int>(Request.Query["page"].ToString(), def_val: 1);
+int limit = Cast.To<int>(Request.Query["limit"].ToString(), def_val: 20);
+Status status = Cast.ToEnum<Status>(Request.Query["status"].ToString(), Status.Active);
 ```
 
 ### 從 Dictionary 安全取值

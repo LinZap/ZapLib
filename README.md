@@ -7,9 +7,10 @@ Inspired by jQuery and Node.js, **ZapLib v3** is a lightweight, modular **.NET 8
 
 ## 📚 Documentation
 
-**👉 [https://linzap.github.io/ZapLib/](https://linzap.github.io/ZapLib/)**
+- **v3 (Beta) 文件站**：**[https://linzap.github.io/ZapLib/v3/](https://linzap.github.io/ZapLib/v3/)**
+- **v2 (Stable) 文件站**：[https://linzap.github.io/ZapLib/](https://linzap.github.io/ZapLib/)
 
-完整使用手冊：教學文件、**[v2 → v3 遷移指南](docs/articles/migration-v3.md)**、以及自動產生的 API Reference。
+完整使用手冊：教學文件、**[v2 → v3 遷移指南](docs/articles/migration-v3.md)**、以及由 5 個模組化套件自動產生的 API Reference。
 
 ## Modular Packages (v3)
 

@@ -1,5 +1,7 @@
 # Dynamic Object
 
+> **v3 套件**：`ZapLib`（核心套件）。v3 已更新底層為 .NET 8 跨平台的 `AssemblyBuilder.DefineDynamicAssembly`。
+
 `DynamicObject` 允許你在**執行期**才決定一個物件有哪些屬性 — 但它不是 `dynamic` 或 `ExpandoObject`，而是真正用 IL 編出一個 class。意思是：用反射（`GetProperties()`、`SetValue()`、`PropertyInfo`）能正常運作。
 
 > 💡 典型用途：需要動態建立 model 餵給期望「真實 class」的 API — 例如 ORM、Web API model binding、CSV / Excel 動態欄位輸出等。
