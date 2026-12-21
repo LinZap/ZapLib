@@ -172,6 +172,19 @@ namespace ZapLib.SqlServer.Tests
         }
 
         [TestMethod]
+        public void CredentialConstructorEscapesSemicolonPasswordAgainstConnectionStringInjection()
+        {
+            string trickyPassword = "P@ss;Integrated Security=true;word";
+            using (SQL db = new SQL("localhost", "AppDb", "appuser", trickyPassword))
+            {
+                string built = db.BuildConnectionString();
+                SqlConnectionStringBuilder parsed = new SqlConnectionStringBuilder(built);
+                Assert.AreEqual(trickyPassword, parsed.Password);
+                Assert.IsFalse(parsed.IntegratedSecurity, "Injected connection string attribute must not take effect.");
+            }
+        }
+
+        [TestMethod]
         public async Task DisposeAndDisposeAsyncAreSafeWithoutActiveConnection()
         {
             SQL db1 = new SQL("Data Source=localhost;Initial Catalog=Demo;User ID=demo;Password=demo");

@@ -39,17 +39,21 @@ namespace ZapLib
             FileList = new List<(string, string, string)>();
             ErrorLogs = new List<string>();
 
-            ZipDirName = string.IsNullOrWhiteSpace(foldername)
+            string rawFolderName = string.IsNullOrWhiteSpace(foldername)
                 ? Guid.NewGuid().ToString()
-                : foldername.Trim();
+                : SanitizeSingleSegment(foldername.Trim());
+
+            ZipDirName = string.IsNullOrWhiteSpace(rawFolderName)
+                ? Guid.NewGuid().ToString()
+                : rawFolderName;
 
             Root = string.IsNullOrWhiteSpace(root) ? "." : root;
-            ZipFileNamePath = Path.Combine(Root, ZipDirName);
+            ZipFileNamePath = EnsurePathWithinBase(Root, Path.Combine(Root, ZipDirName));
 
             while (Directory.Exists(ZipFileNamePath))
             {
                 ZipDirName += "-" + Guid.NewGuid().ToString();
-                ZipFileNamePath = Path.Combine(Root, ZipDirName);
+                ZipFileNamePath = EnsurePathWithinBase(Root, Path.Combine(Root, ZipDirName));
             }
 
             Folder = Directory.CreateDirectory(ZipFileNamePath);
@@ -63,10 +67,11 @@ namespace ZapLib
         /// <param name="newfilename">檔案新名稱，如果沒給則使用原始名稱</param>
         public void AddFile(string target_folder_path, string target_file_path, string newfilename = null)
         {
-            string filename = !string.IsNullOrWhiteSpace(newfilename)
-                ? newfilename
+            string rawName = !string.IsNullOrWhiteSpace(newfilename)
+                ? Path.GetFileName(newfilename)
                 : Path.GetFileName(target_file_path);
 
+            string filename = SanitizeSingleSegment(rawName);
             if (string.IsNullOrWhiteSpace(filename))
                 filename = Guid.NewGuid().ToString();
 
@@ -97,7 +102,8 @@ namespace ZapLib
             {
                 foreach ((string folderpath, string filepath, string filename) in FileList)
                 {
-                    File.Copy(filepath, Path.Combine(folderpath, filename), overwrite: true);
+                    string destPath = EnsurePathWithinBase(Folder.FullName, Path.Combine(folderpath, filename));
+                    File.Copy(filepath, destPath, overwrite: true);
                 }
 
                 ZipDist = ZipFileNamePath + ".zip";
@@ -152,6 +158,33 @@ namespace ZapLib
             if (string.IsNullOrWhiteSpace(path)) return Array.Empty<string>();
             string[] folders = path.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
             return folders.Where(s => !string.IsNullOrWhiteSpace(s) && !s.Contains('.')).ToArray();
+        }
+
+        private static string SanitizeSingleSegment(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+            string leaf = Path.GetFileName(name.Replace('\\', '/'));
+            if (string.IsNullOrWhiteSpace(leaf) || leaf == "." || leaf == ".." || leaf.Contains(".."))
+                return string.Empty;
+            return leaf;
+        }
+
+        private static string EnsurePathWithinBase(string baseDir, string candidatePath)
+        {
+            string baseFull = Path.GetFullPath(baseDir)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            string candidateFull = Path.GetFullPath(candidatePath);
+
+            StringComparison comparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+
+            if (!candidateFull.StartsWith(baseFull, comparison))
+            {
+                throw new UnauthorizedAccessException("Target path escapes the allowed base directory.");
+            }
+            return candidateFull;
         }
     }
 }

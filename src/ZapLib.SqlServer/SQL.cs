@@ -78,6 +78,8 @@ namespace ZapLib
             set => ApplicationIntent = value ? "ReadOnly" : "ReadWrite";
         }
 
+        private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(2);
+
         private string connString;
         private SqlConnection Conn;
         private readonly bool isTran;
@@ -95,7 +97,7 @@ namespace ZapLib
             string dbHost = Config.Get("DBHost");
             string dbAct = Config.Get("DBAct");
             string dbPwd = Config.Get("DBPwd");
-            connString = $"Server={dbHost};Database={dbName};User ID={dbAct};Password={dbPwd}";
+            connString = BuildSafeCredentialConnectionString(dbHost, dbName, dbAct, dbPwd);
             isTran = transaction;
             GeneralProcessing();
         }
@@ -110,9 +112,19 @@ namespace ZapLib
         /// <param name="transaction">是否開啟 transaction</param>
         public SQL(string dbHost, string dbName, string dbAct, string dbPwd, bool transaction = false)
         {
-            connString = $"Server={dbHost};Database={dbName};User ID={dbAct};Password={dbPwd}";
+            connString = BuildSafeCredentialConnectionString(dbHost, dbName, dbAct, dbPwd);
             isTran = transaction;
             GeneralProcessing();
+        }
+
+        private static string BuildSafeCredentialConnectionString(string dbHost, string dbName, string dbAct, string dbPwd)
+        {
+            SqlConnectionStringBuilder csb = new SqlConnectionStringBuilder();
+            if (!string.IsNullOrEmpty(dbHost)) csb.DataSource = dbHost;
+            if (!string.IsNullOrEmpty(dbName)) csb.InitialCatalog = dbName;
+            if (!string.IsNullOrEmpty(dbAct)) csb.UserID = dbAct;
+            if (!string.IsNullOrEmpty(dbPwd)) csb.Password = dbPwd;
+            return csb.ConnectionString;
         }
 
         /// <summary>
@@ -1145,7 +1157,7 @@ namespace ZapLib
             }
 
             bool shouldBind = cmd.CommandType == CommandType.StoredProcedure ||
-                              Regex.IsMatch(cmd.CommandText ?? string.Empty, $@"@{Regex.Escape(name)}(?![\w])", RegexOptions.IgnoreCase);
+                              Regex.IsMatch(cmd.CommandText ?? string.Empty, $@"@{Regex.Escape(name)}(?![\w])", RegexOptions.IgnoreCase, RegexTimeout);
 
             if (!shouldBind) return;
 
@@ -1214,17 +1226,7 @@ namespace ZapLib
             return obj;
         }
 
-        private static string SafeSerialize(object param)
-        {
-            try
-            {
-                return JsonConvert.SerializeObject(param);
-            }
-            catch (Exception e)
-            {
-                return "[Can not serialize param: " + e + "]";
-            }
-        }
+        private static string SafeSerialize(object param) => LogSanitizer.SerializeSafe(param);
 
         private static string ApplySQLDBReplace(string sql, List<Tuple<string, string>> rules)
         {
@@ -1233,7 +1235,7 @@ namespace ZapLib
             foreach (Tuple<string, string> rule in rules)
             {
                 (string pattern, string repto) = rule;
-                tmpsql = Regex.Replace(tmpsql, pattern, repto, RegexOptions.IgnoreCase | RegexOptions.Multiline);
+                tmpsql = Regex.Replace(tmpsql, pattern, repto, RegexOptions.IgnoreCase | RegexOptions.Multiline, RegexTimeout);
             }
             return tmpsql;
         }

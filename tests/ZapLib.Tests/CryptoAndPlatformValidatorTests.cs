@@ -33,7 +33,7 @@ namespace ZapLib.Tests
             Assert.IsNull(Const.GodKey);
 
             Crypto crypto = new Crypto(Encoding.UTF8);
-            Assert.ThrowsException<CryptographicException>(() => crypto.AESEncryption("secret"));
+            Assert.ThrowsExactly<CryptographicException>(() => crypto.AESEncryption("secret"));
         }
 
         [TestMethod]
@@ -62,7 +62,7 @@ namespace ZapLib.Tests
             Assert.AreEqual("hello world", crypto.AESDecryption(cipher, crypto.IV));
 
             Crypto wrongKeyCrypto = new Crypto("WrongKey!", Encoding.UTF8);
-            Assert.ThrowsException<CryptographicException>(() => wrongKeyCrypto.AESDecryption(cipher, crypto.IV));
+            Assert.ThrowsExactly<CryptographicException>(() => wrongKeyCrypto.AESDecryption(cipher, crypto.IV));
         }
 
         [TestMethod]
@@ -75,7 +75,7 @@ namespace ZapLib.Tests
             payload[0] ^= 1;
             string tampered = Convert.ToBase64String(payload);
 
-            Assert.ThrowsException<CryptographicException>(() => c.AESDecryption(tampered, c.IV));
+            Assert.ThrowsExactly<CryptographicException>(() => c.AESDecryption(tampered, c.IV));
         }
 
         [TestMethod]

@@ -199,7 +199,7 @@ namespace ZapLib.Tests
                 Assert.AreEqual(0, fetch.StatusCode);
 
                 Assert.IsTrue(await fetch.SendAsync());
-                await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => fetch.SendAsync());
+                await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => fetch.SendAsync());
             }
         }
     }

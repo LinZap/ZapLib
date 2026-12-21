@@ -67,7 +67,10 @@ namespace ZapLib.Security
             string outerSignature = request.Headers[PlatformValidator.SignatureHeader].ToString();
             string iv = request.Headers[PlatformValidator.IvHeader].ToString();
             string authorization = request.Headers[PlatformValidator.AuthorizationHeader].ToString();
-            string content = await ReadRequestBodyAsync(request).ConfigureAwait(false);
+
+            long maxBodySize = options?.MaxBodySizeBytes ?? (10L * 1024 * 1024);
+            (bool withinLimit, string content) = await TryReadRequestBodyAsync(request, maxBodySize).ConfigureAwait(false);
+            if (!withinLimit) return false;
 
             return PlatformValidator.IsValid(
                 content,
@@ -79,9 +82,14 @@ namespace ZapLib.Security
                 options?.Encoding);
         }
 
-        internal static async Task<string> ReadRequestBodyAsync(HttpRequest request)
+        internal static async Task<(bool WithinLimit, string Content)> TryReadRequestBodyAsync(HttpRequest request, long maxBodySizeBytes)
         {
-            if (request.Body == null) return string.Empty;
+            if (request.Body == null) return (true, string.Empty);
+
+            if (maxBodySizeBytes > 0 && request.ContentLength.HasValue && request.ContentLength.Value > maxBodySizeBytes)
+            {
+                return (false, null);
+            }
 
             request.EnableBuffering();
             if (request.Body.CanSeek)
@@ -89,18 +97,29 @@ namespace ZapLib.Security
                 request.Body.Position = 0;
             }
 
-            string content;
-            using (StreamReader reader = new StreamReader(request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true))
+            using (MemoryStream ms = new MemoryStream())
             {
-                content = await reader.ReadToEndAsync().ConfigureAwait(false);
-            }
+                byte[] buffer = new byte[8192];
+                long totalRead = 0;
+                int bytesRead;
+                while ((bytesRead = await request.Body.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
+                {
+                    totalRead += bytesRead;
+                    if (maxBodySizeBytes > 0 && totalRead > maxBodySizeBytes)
+                    {
+                        if (request.Body.CanSeek) request.Body.Position = 0;
+                        return (false, null);
+                    }
+                    ms.Write(buffer, 0, bytesRead);
+                }
 
-            if (request.Body.CanSeek)
-            {
-                request.Body.Position = 0;
-            }
+                if (request.Body.CanSeek)
+                {
+                    request.Body.Position = 0;
+                }
 
-            return content;
+                return (true, Encoding.UTF8.GetString(ms.ToArray()));
+            }
         }
     }
 }

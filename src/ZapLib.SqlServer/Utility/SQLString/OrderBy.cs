@@ -10,7 +10,10 @@ namespace ZapLib.Utility.SQLString
     /// </summary>
     public static class OrderBy
     {
-        private static readonly Regex ColumnOrderRegex = new Regex(@"(\w*\.*\w+)\s*(\w*)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex ColumnOrderRegex = new Regex(
+            @"^\s*([a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)?)(?:\s+(\w+))?",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled,
+            TimeSpan.FromSeconds(1));
 
         /// <summary>
         /// 從 WhiteList 建立的欄位白名單中，檢查排序的 SQL 語法是否合法且皆為指定的欄位；如果排序的 SQL 語法為空則回傳預設值

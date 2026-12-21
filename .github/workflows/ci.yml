@@ -19,8 +19,17 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Restore
+      - name: Restore (with NuGetAudit)
         run: dotnet restore ZapLib.sln
+
+      - name: Vulnerability Scan (SCA)
+        run: |
+          OUT=$(dotnet list ZapLib.sln package --vulnerable --include-transitive)
+          echo "$OUT"
+          if echo "$OUT" | grep -qE '>\s+\S+\s+[0-9]+\.'; then
+            echo "Vulnerable packages detected!"
+            exit 1
+          fi
 
       - name: Build (Release)
         run: dotnet build ZapLib.sln -c Release --no-restore

@@ -25,9 +25,11 @@ namespace ZapLib
         private static readonly ConcurrentDictionary<Type, Dictionary<string, PropertyInfo>> WritablePropertyCache =
             new ConcurrentDictionary<Type, Dictionary<string, PropertyInfo>>();
 
+        private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(2);
+
         // 跳過單引號字串常值（含 '' 跳脫），僅替換 SQL 參數前綴 @name -> :name
         private static readonly Regex ParamConvertRegex =
-            new Regex(@"('(?:''|[^'])*')|(?<![\w])@(\w+)", RegexOptions.Compiled);
+            new Regex(@"('(?:''|[^'])*')|(?<![\w])@(\w+)", RegexOptions.Compiled, TimeSpan.FromSeconds(2));
 
         /// <summary>是否已經與資料庫連線成功</summary>
         public bool IsConn { get; private set; }
@@ -577,7 +579,7 @@ namespace ZapLib
 
         private static void BindOracleParam(OracleCommand cmd, string name, object value)
         {
-            if (!Regex.IsMatch(cmd.CommandText ?? string.Empty, $@":{Regex.Escape(name)}(?![\w])", RegexOptions.IgnoreCase))
+            if (!Regex.IsMatch(cmd.CommandText ?? string.Empty, $@":{Regex.Escape(name)}(?![\w])", RegexOptions.IgnoreCase, RegexTimeout))
                 return;
 
             cmd.Parameters.Add(new OracleParameter(name, value));
@@ -682,10 +684,6 @@ namespace ZapLib
             return dict;
         }
 
-        private static string SafeSerialize(object param)
-        {
-            try { return JsonConvert.SerializeObject(param); }
-            catch (Exception e) { return "[Can not serialize param: " + e + "]"; }
-        }
+        private static string SafeSerialize(object param) => LogSanitizer.SerializeSafe(param);
     }
 }

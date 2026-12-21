@@ -79,7 +79,9 @@ namespace ZapLib
             return Regex.Replace(
                 sql,
                 @"\(\s*@" + Regex.Escape(paramName) + @"\s*\)",
-                $"({string.Join(",", expandParamNames)}) ");
+                $"({string.Join(",", expandParamNames)}) ",
+                RegexOptions.None,
+                TimeSpan.FromSeconds(2));
         }
     }
 }

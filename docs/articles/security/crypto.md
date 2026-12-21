@@ -84,45 +84,17 @@ string token = crypto.RandomString(32);
 // 輸出範例：aB3xK9pMz7tQwR2sLv8nY4hG1jF6dC0e
 ```
 
-> ⚠️ **不是密碼學等級的亂數**。內部用 `new Random()`，**可預測、可被攻擊**。
->
-> **不適合**：API token、session id、密碼重設碼。
-> **適合**：測試資料、UI placeholder、display-only ID。
->
-> 需要密碼學亂數請用：
->
-> ```csharp
-> using System.Security.Cryptography;
-> byte[] bytes = new byte[32];
-> using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
-> {
->     rng.GetBytes(bytes);
-> }
-> string secureToken = Convert.ToBase64String(bytes);
-> ```
+> v3 起 `RandomString` 內部已升級為使用 `RandomNumberGenerator.GetInt32`（密碼學安全亂數）。
 
 ## Security Notes
 
-### Const.Key — 內建金鑰
+### Const.Key — 金鑰管理
 
-`AESEncryption` 使用 `ZapLib.Security.Const.Key` 作為對稱金鑰來源，並派生出 AES 與 HMAC 各自的 key：
+v3 已**移除** `Const.Key` 與 `Const.GodKey` 的預設硬編碼金鑰（兩者預設皆為 `null`）。使用 `AESEncryption` / `AESDecryption` 前，請擇一配置：
 
-```csharp
-namespace ZapLib.Security
-{
-    public class Const
-    {
-        public static string Key = "...";       // 對稱金鑰來源
-        public static string GodKey = "...";    // ValidPlatform bypass key
-    }
-}
-```
-
-⚠️ **這仍然是需要管理的金鑰**：
-
-* 反編譯 ZapLib.dll 可能取得預設金鑰
-* 所有沿用預設值的專案會共用同一支金鑰
-* 生產環境應覆寫 `Const.Key`，或改造成從 `Config` / KMS 讀取
+1. 於 `appsettings.json` 或環境變數設定 `ZapLib:PlatformKey`（推薦）
+2. 於啟動時指派 `Const.Key = "...";`
+3. 使用明確金鑰建構子 `new Crypto("your-strong-key", Encoding.UTF8)`（不依賴全域狀態）
 
 ## When to Use What
 
@@ -130,10 +102,10 @@ namespace ZapLib.Security
 |---|---|---|
 | 短文字可逆加密 | `Crypto.AESEncryption` / `AESDecryption` | 平台 KMS / DPAPI |
 | 簡單訊息簽章（內部信任） | `Crypto.Md5` | HMAC-SHA256 |
-| 內部 S2S API 驗證 | `Crypto.AESEncryption` + `[ValidPlatform]` | JWT / OAuth |
+| 內部 S2S API 驗證（需搭配 HTTPS） | `Crypto.AESEncryption` + `[ValidPlatform]` | JWT / OAuth / mTLS |
 | 密碼儲存 | ❌ 不要用 MD5 / AES | `BCrypt.Net-Next` / `Microsoft.AspNetCore.Identity` |
 | 對外 API 加密通訊 | ❌ 不要用 | HTTPS + 應用層標準協定 |
-| 密碼學等級亂數 | ❌ 不要用 `RandomString` | `RandomNumberGenerator` |
+| 安全隨機字串 | `Crypto.RandomString`（v3 使用 CSPRNG） | `RandomNumberGenerator.GetBytes` |
 
 ## See Also
 

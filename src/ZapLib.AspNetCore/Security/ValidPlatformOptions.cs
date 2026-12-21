@@ -26,5 +26,10 @@ namespace ZapLib.Security
         /// 驗證失敗回傳 401 JSON 的錯誤訊息
         /// </summary>
         public string UnauthorizedMessage { get; set; } = "Request is not valid, please check [ValidPlatform]";
+
+        /// <summary>
+        /// 允許驗證讀取的最大 Request Body 位元組數（防止未授權超大封包耗盡記憶體，預設 10 MB；設為小於等於 0 表示不限制）
+        /// </summary>
+        public long MaxBodySizeBytes { get; set; } = 10 * 1024 * 1024;
     }
 }

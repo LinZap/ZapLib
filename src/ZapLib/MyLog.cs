@@ -76,15 +76,32 @@ namespace ZapLib
         }
 
         /// <summary>
-        /// 取得最終的 log 檔案位置，如果目錄不存在或未設定則回傳 null
+        /// 取得最終的 log 檔案位置，如果目錄不存在、未設定或偵測到路徑穿越（Path Traversal）則回傳 null
         /// </summary>
         /// <returns>log 檔案完整路徑</returns>
         private string GetLastPath()
         {
             string logfile = Path ?? Config.Get("MyLog") ?? Config.Get("Storage");
             if (string.IsNullOrWhiteSpace(logfile) || !Directory.Exists(logfile)) return null;
+
             string name = Name ?? (DateTime.Now.ToString("yyyyMMdd") + ".txt");
-            return System.IO.Path.Combine(logfile, name);
+            if (string.IsNullOrWhiteSpace(name)) return null;
+
+            string baseFullPath = System.IO.Path.GetFullPath(logfile)
+                .TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)
+                + System.IO.Path.DirectorySeparatorChar;
+            string combinedFullPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(logfile, name));
+
+            StringComparison comparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+
+            if (!combinedFullPath.StartsWith(baseFullPath, comparison))
+            {
+                return null;
+            }
+
+            return combinedFullPath;
         }
 
         private void _write(string path, string content)

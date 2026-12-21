@@ -1,14 +1,14 @@
 # SQL - Oracle
 
-從 `v2.5.0-beta1` 開始，ZapLib 提供全新類別 `OracleSQL`，用於連線 Oracle 資料庫。它的設計理念與 [`SQL`](basic-usage.md) 一致 — 同樣的 `QuickQuery<T>` / `QuickDynamicQuery`、同樣的 `@name` 參數寫法 — 你只需要換 class 名稱即可。
+> **v3 套件**：`dotnet add package ZapLib.Oracle`（命名空間維持 `ZapLib`）
+
+`OracleSQL` 用於連線 Oracle 資料庫，底層採用純託管的 `Oracle.ManagedDataAccess.Core`（免安裝 Oracle Client、支援跨平台 `.NET 8`）。v3 已補齊交易（`transaction: true`）、`QuickExecute`、完整原生 `async/await` 與 `IDisposable` / `IAsyncDisposable`。
 
 ## Highlights
 
-* 底層採用 [Oracle.ManagedDataAccess](https://www.nuget.org/packages/Oracle.ManagedDataAccess) 純託管套件 — **部署機器不需要安裝 Oracle Client**
-* SQL 中的參數寫法**沿用 `@name`** — 內部會自動轉成 Oracle 原生的 `:name` 並啟用 `BindByName`
-* API 介面與 `SQL` 一致，已熟悉 ZapLib 的開發者零學習成本
-
-> **目前支援範圍**：本版本為精簡版，僅先支援 `Query`、`QuickQuery<T>`、`QuickDynamicQuery` 三個常用查詢方法。其餘功能（BulkCopy、Stored Procedure、Transaction）將於後續版本擴充。
+* 底層採用 [Oracle.ManagedDataAccess.Core](https://www.nuget.org/packages/Oracle.ManagedDataAccess.Core) 純託管套件 — **部署機器不需要安裝 Oracle Client**
+* SQL 中的參數寫法**沿用 `@name`** — 內部會自動轉成 Oracle 原生的 `:name`（自動跳過單引號字串常值內的 `@`）並啟用 `BindByName`
+* API 介面與 `SQL` 一致，同時支援同步與 `async/await`、`QuickExecute` 與 Transaction
 
 ## Namespace
 
@@ -18,27 +18,30 @@ using ZapLib;
 
 ## Configure Connection
 
-在 `App.config` 或 `Web.config` 的 `connectionStrings` 中加入 Oracle 連線字串。**`providerName` 必須指定為 `Oracle.ManagedDataAccess.Client`**：
+在 `appsettings.json` 的 `ConnectionStrings` 中加入 Oracle 連線字串：
 
-```xml
-<connectionStrings>
-  <add name="OracleConn"
-       connectionString="User Id=zaplib;Password=zaplib123;Data Source=10.190.173.129:1521/FREEPDB1"
-       providerName="Oracle.ManagedDataAccess.Client" />
-</connectionStrings>
+```json
+{
+  "ConnectionStrings": {
+    "OracleConn": "User Id=demo;Password=<password>;Data Source=localhost:1521/FREEPDB1"
+  }
+}
 ```
 
 ## Initialize
 
-`OracleSQL` 只提供一種建構子，傳入的字串可以是 `connectionStrings` 中的**名稱**或**完整連線字串**：
+`OracleSQL` 接受 `ConnectionStrings` 中的**名稱**或**完整連線字串**，亦可選填是否開啟 Transaction：
 
 ```csharp
-// 以 connectionStrings 中的名稱
-OracleSQL db = new OracleSQL("OracleConn");
+// 以 ConnectionStrings 名稱建立（支援 using / await using 自動釋放連線）
+await using OracleSQL db = new OracleSQL("OracleConn");
+
+// 開啟交易
+await using OracleSQL txDb = new OracleSQL("OracleConn", transaction: true);
 
 // 或直接傳入完整連線字串
-OracleSQL db2 = new OracleSQL(
-    "User Id=zaplib;Password=zaplib123;Data Source=10.190.173.129:1521/FREEPDB1"
+await using OracleSQL db2 = new OracleSQL(
+    "User Id=demo;Password=<password>;Data Source=localhost:1521/FREEPDB1"
 );
 ```
 

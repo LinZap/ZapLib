@@ -52,6 +52,14 @@
 - **`LogExecTime`**：實作 `IDisposable`，支援 `using var _ = new LogExecTime("...")` 自動記錄且避免重複寫入。
 - **組件版本對齊**：`AssemblyVersion`、`AssemblyFileVersion` 與 NuGet 版本統一由 `Directory.Build.props` 管理（`3.0.0`），並啟用 Central Package Management（`Directory.Packages.props`）與符號包（`.snupkg`）。
 
+### 🔒 資安掃描與安全加固
+
+- **零已知 CVE 相依**：啟用 `NuGetAudit`（`all` / `low`）與 CPM 傳遞釘選，升級 `Microsoft.Data.SqlClient 7.1.2`、`Oracle.ManagedDataAccess.Core 23.26.401`、`MailKit 4.18.2`、`Newtonsoft.Json 13.0.4`，並釘選 `System.Security.Cryptography.Pkcs 10.0.16` 與 `System.Text.Json 10.0.16`，徹底消除所有直接與傳遞套件 CVE 與淘汰套件。
+- **Connection String Injection 防護（CWE-89/74）**：`SQL` 建構子改用 `SqlConnectionStringBuilder` 安全組裝連線字串（支援含分號與特殊字元的密碼）。
+- **日誌敏感參數遮罩（CWE-532）**：新增 `LogSanitizer.SerializeSafe()`，於 `SQL` / `OracleSQL` 記錄參數時自動遮罩 `password` / `pwd` / `secret` / `token` / `apiKey` 等敏感欄位。
+- **Path Traversal 防護（CWE-22）**：`MyLog` 與 `ZipHelper` 皆驗證最終路徑嚴格位於基準目錄下，防堵目錄穿越與 Zip Slip。
+- **DoS 與 ReDoS 防護（CWE-400 / CWE-1333）**：`ValidPlatformOptions` 新增 `MaxBodySizeBytes`（預設 10 MB）防止超大未授權 Body 耗盡記憶體；`OrderBy`、`SQL`、`OracleSQL`、`ExpParam`、`RegExp` 全面加上正則比對超時並優化無回溯模式。
+
 ### 🐛 修復的重要 Bug
 
 - **`Cast.To<T>(obj, def_val)`**：修復長期忽略呼叫端傳入 `def_val` 參數的 Bug（轉換失敗、null 或 `DBNull.Value` 時現在正確回傳 `def_val`），並補齊非 Nullable `Enum` 轉換支援。
@@ -127,7 +135,7 @@
 ```xml
 <connectionStrings>
   <add name="OracleConn"
-       connectionString="User Id=zaplib;Password=zaplib123;Data Source=10.190.173.129:1521/FREEPDB1"
+       connectionString="User Id=demo;Password=&lt;password&gt;;Data Source=&lt;oracle-host&gt;:1521/FREEPDB1"
        providerName="Oracle.ManagedDataAccess.Client" />
 </connectionStrings>
 ```
@@ -141,7 +149,7 @@
 OracleSQL db = new OracleSQL("OracleConn");
 
 // 也可以直接傳入完整連線字串
-// OracleSQL db = new OracleSQL("User Id=zaplib;Password=zaplib123;Data Source=10.190.173.129:1521/FREEPDB1");
+// OracleSQL db = new OracleSQL("User Id=demo;Password=<password>;Data Source=<oracle-host>:1521/FREEPDB1");
 
 // 動態查詢，返回 dynamic[]
 dynamic[] rows = db.QuickDynamicQuery("SELECT * FROM HR_VIEW");
@@ -613,7 +621,7 @@ object res = f.post<object>(new { data = "123", result = true, number = 123 });
 ZapLib.Security.Const.Key = "新的金鑰";
 ``` 
 
-為了開發人員方便，驗證留有一個後門 **`上帝鑰匙`** 可以直接通過驗證，預設為 `nvOcQMfERrASHCIuE797`，也可以在系統進入點修改它
+為了開發人員方便，舊版驗證曾留有 **`上帝鑰匙`** 預設值（`<redacted>`，已於 v3.0.0 移除硬編碼預設值），也可以在系統進入點修改它
 
 `WebApiConfig.cs`  
 ```csharp

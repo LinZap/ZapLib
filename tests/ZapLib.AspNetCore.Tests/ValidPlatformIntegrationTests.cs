@@ -196,6 +196,49 @@ namespace ZapLib.AspNetCore.Tests
         }
 
         [TestMethod]
+        public async Task ValidPlatformRejectsOversizedBodyToPreventMemoryDoS()
+        {
+            const string key = "BodyLimitTestKey_2026!";
+            IConfiguration configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string>())
+                .Build();
+
+            IWebHostBuilder builder = new WebHostBuilder()
+                .UseConfiguration(configuration)
+                .ConfigureServices(services =>
+                {
+                    services.AddZapLibPlatformAuth(opts =>
+                    {
+                        opts.Key = key;
+                        opts.MaxBodySizeBytes = 64; // Tiny limit for unit test
+                    });
+                    services.AddRouting();
+                    services.AddControllers().AddApplicationPart(typeof(ProtectedTestController).Assembly);
+                })
+                .Configure(app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(endpoints => endpoints.MapControllers());
+                });
+
+            using (TestServer server = new TestServer(builder))
+            using (HttpClient client = server.CreateClient())
+            {
+                string largeBody = JsonConvert.SerializeObject(new EchoPayload { Name = new string('A', 200), Count = 1 });
+                Dictionary<string, string> headers = PlatformValidator.CreateHeaders(largeBody, key);
+
+                using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, "/api/protected/echo"))
+                {
+                    foreach (KeyValuePair<string, string> kv in headers) req.Headers.Add(kv.Key, kv.Value);
+                    req.Content = new StringContent(largeBody, Encoding.UTF8, "application/json");
+
+                    HttpResponseMessage resp = await client.SendAsync(req);
+                    Assert.AreEqual(HttpStatusCode.Unauthorized, resp.StatusCode);
+                }
+            }
+        }
+
+        [TestMethod]
         public void AttributeIsValidDirectCallWorks()
         {
             Const.Key = "DirectCallKey_2026";
