@@ -1,13 +1,21 @@
 # [ZapLib](https://www.nuget.org/packages/ZapLib/)
 
 [![NuGet](https://img.shields.io/nuget/v/ZapLib.svg)](https://www.nuget.org/packages/ZapLib/)
+[![NuGet v3](https://img.shields.io/nuget/vpre/ZapLib.svg?label=nuget%20v3)](https://www.nuget.org/packages/ZapLib/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/LinZap/ZapLib/blob/master/LICENSE.md)
+
+> [!TIP]
+> **ZapLib v3（`.NET 8.0+` 跨平台・模組化 5 套件）公開測試版 `3.0.0-beta1` 已釋出！**
+> - 分支與完整介紹：[`v3` branch](https://github.com/LinZap/ZapLib/tree/v3) ｜ [Release Notes](https://github.com/LinZap/ZapLib/releases/tag/3.0.0-beta1)
+> - 文件站與遷移指南：**[v3 (Beta) 文件站](https://linzap.github.io/ZapLib/v3/)** ｜ **[v2 → v3 遷移指南](https://linzap.github.io/ZapLib/v3/articles/migration-v3.html)**
+> - 目前 `master` 分支為 `.NET Framework 4.7.2` 穩定線（`v2.6.0`）。
 
 Inspired by jQuery and Node.js, ZapLib is a lightweight library for C# that empowers developers to swiftly accomplish intricate tasks. Whether it's performing HTTP requests, executing SQL Server / Oracle queries, extending .NET Web API functions, sending SMTP emails, working with regular expressions, and more, all can be achieved using straightforward code with ZapLib.
 
 ## 📚 Documentation
 
-**👉 [https://linzap.github.io/ZapLib/](https://linzap.github.io/ZapLib/)**
+- **v2 (Stable) 文件站**：**[https://linzap.github.io/ZapLib/](https://linzap.github.io/ZapLib/)**
+- **v3 (Beta / .NET 8) 文件站**：[https://linzap.github.io/ZapLib/v3/](https://linzap.github.io/ZapLib/v3/)
 
 完整使用手冊：教學文件 + 自動產生的 API Reference。
 
